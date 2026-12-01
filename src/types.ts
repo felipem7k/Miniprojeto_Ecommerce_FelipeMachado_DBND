@@ -46,12 +46,27 @@ export type ItemPedido = {
     precoUnitario: number;
 }
 
+export type StatusPedido = "pendente" | "entregue" | "cancelado";
+
 export type DbPedido = {
     id_pedido: number;
     id_cliente: number;
     id_endereco_entrega: number | null;
-    status: "pendente" | "entregue" | "cancelado";
+    status: StatusPedido;
     data_pedido: Date;
+}
+
+export interface DbPedidoDetalhado extends DbPedido {
+    id_pedido: number;
+    id_cliente: number;
+    id_endereco_entrega: number | null;
+    data_pedido: Date;
+    status: StatusPedido;
+    id_produto: number;
+    quantidade: number;
+    preco_unitario: number;
+    nome: string;
+    nome_produto: string;
 }
 
 export type Pedido = {

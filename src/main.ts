@@ -1,6 +1,6 @@
 import { buscaClientePorEmail, buscaClientePorId, buscaClientesPorNome, cadastraCliente, deletaCliente, exibeClientes } from "./clientes";
 import { initDatabase } from "./database";
-import { finalizaPedido } from "./pedidos";
+import { buscaPedidoPorId, finalizaPedido } from "./pedidos";
 
 
 async function main() {
@@ -8,18 +8,20 @@ async function main() {
 
     console.log("Database iniciado!");
 
-    await finalizaPedido(1, 1, [
-        {
-            produtoId: 1,
-            quantidade: 2,
-            precoUnitario: 100
-        },
-        {
-            produtoId: 2,
-            quantidade: 1,
-            precoUnitario: 200
-        }
-    ]);
+    // await finalizaPedido(1, 1, [
+    //     {
+    //         produtoId: 1,
+    //         quantidade: 2,
+    //         precoUnitario: 100
+    //     },
+    //     {
+    //         produtoId: 2,
+    //         quantidade: 1,
+    //         precoUnitario: 200
+    //     }
+    // ]);
+
+    console.log(JSON.stringify(await buscaPedidoPorId(101), null, 2));
 }
 
 main().then(() => {

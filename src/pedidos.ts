@@ -2,20 +2,18 @@ import { calculaTotalCarrinho, limpaCarrinho, pegaCarrinhoPorClienteId } from ".
 import { buscaClientePorId } from "./clientes";
 import { pool } from "./database";
 import { buscaProdutoPorId, reduzEstoqueProduto } from "./produtos";
-import { DbPedido, ItemCarrinho, ItemPedido, Pedido } from "./types";
+import { DbPedido, DbPedidoDetalhado, ItemCarrinho, ItemPedido, Pedido, StatusPedido } from "./types";
 
 const pedidos: Pedido[] = [];
 
-const formataPedido = (dbPedido: DbPedido): Pedido => {
-    const itens: ItemPedido[] = [];
-
+const formataPedido = (dbPedido: DbPedidoDetalhado, itens: ItemPedido[] = []): Pedido => {
     return {
         id: dbPedido.id_pedido,
         clienteId: dbPedido.id_cliente,
         enderecoId: dbPedido.id_endereco_entrega,
         itens: itens,
         total: 0,
-        data: new Date()
+        data: dbPedido.data_pedido
     };
 };
 
@@ -82,7 +80,7 @@ export const finalizaPedido = async (clienteId: number, enderecoId: number, iten
     const conn = await pool.connect();
     try {
         await conn.query("BEGIN");
-        const resposta = await conn.query<DbPedido>(
+        const resposta = await conn.query(
             'INSERT INTO pedido (id_cliente, id_endereco_entrega) VALUES ($1, $2) RETURNING *',
             [clienteId, enderecoId]
         );
@@ -92,9 +90,9 @@ export const finalizaPedido = async (clienteId: number, enderecoId: number, iten
             return;
         }
 
-        const pedido = formataPedido(resposta.rows[0]);
+        const pedidoRow = resposta.rows[0];
         
-        console.log(`[INFO]: Pedido ${pedido.id} registrado com sucesso!`);
+        console.log(`[INFO]: Pedido ${pedidoRow.id_pedido} registrado com sucesso!`);
 
         for (const item of itens) {
             const produto = buscaProdutoPorId(item.produtoId);
@@ -105,7 +103,7 @@ export const finalizaPedido = async (clienteId: number, enderecoId: number, iten
 
             await conn.query(
                 `INSERT INTO item_pedido (id_pedido, id_produto, quantidade, preco_unitario) VALUES ($1, $2, $3, $4)`,
-                [pedido.id, item.produtoId, item.quantidade, item.precoUnitario]
+                [pedidoRow.id_pedido, item.produtoId, item.quantidade, item.precoUnitario]
             );
         }
 
@@ -165,6 +163,39 @@ export const exibePedidosPorClienteId = (clienteId: number): void => {
     for (const pedido of pedidosDoCliente) {
         exibePedido(pedido);
     }
+}
+
+export const buscaPedidoPorId = async (pedidoId: number): Promise<Pedido[] | undefined> => {
+    const resposta = await pool.query<DbPedidoDetalhado>(
+        `SELECT p.*, ip.*, pr.nome as nome_produto FROM pedido p
+        JOIN item_pedido ip ON p.id_pedido = ip.id_pedido
+        JOIN produto pr ON ip.id_produto = pr.id_produto
+        WHERE p.id_pedido = $1`,
+        [pedidoId]
+    );
+    
+    if (resposta.rowCount === 0) {
+        console.log(`[INFO]: Pedido com id ${pedidoId} não encontrado!`);
+        return undefined;
+    }
+
+    return resposta.rows.reduce((acc, dbPedido) => {
+        let pedido = acc.find(p => p.id === dbPedido.id_pedido);
+        if (!pedido) {
+            const index = acc.push(formataPedido(dbPedido));
+            pedido = acc[index - 1];
+        }
+
+        pedido.itens.push({
+            produtoId: dbPedido.id_produto,
+            quantidade: dbPedido.quantidade,
+            precoUnitario: dbPedido.preco_unitario
+        });
+
+        pedido.total += dbPedido.quantidade * dbPedido.preco_unitario;
+
+        return acc;
+    }, [] as Array<Pedido>);
 }
 
 export const buscaPedidosPorClienteId = (clienteId: number): Pedido[] => {
