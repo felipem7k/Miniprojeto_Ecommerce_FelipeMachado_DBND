@@ -5,6 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "build": "tsc",
+    "dev": "npm run build && node --env-file=.env dist/main.js",
     "start": "npm run build && node --env-file=.env dist/main.js"
   },
   "devDependencies": {
