@@ -70,10 +70,13 @@ export const listClients = async (): Promise<Client[]> => {
         });
 };
 
-export const findClientById = async (id: number): Promise<Client | null> => {
-    void pool;
-    void id;
-    throw new Error('Not implemented: findClientById');
+export const getClientById = async (id: number): Promise<Client | null> => {
+    const response = await pool.query('SELECT * FROM clients WHERE id = $1', [id]);
+    if (response.rows.length < 1) {
+        return null;
+    }
+
+    return hydrateClient(response.rows[0]);
 };
 
 const getClientByCPF = async (cpf: string): Promise<Client | null> => {
