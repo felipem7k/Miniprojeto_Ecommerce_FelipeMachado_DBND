@@ -1,9 +1,12 @@
-import { createClient } from './clients';
+import { createClient, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
 
 async function main(): Promise<void> {
     try {
         await initDatabase();
+
+        const clients = await listClients();
+        console.log('Clientes cadastrados:', clients);
 
         const client1 = await createClient('Pedro Silva', 'pedro.silva@example.com', '12345678902');
 

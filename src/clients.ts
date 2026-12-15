@@ -62,8 +62,12 @@ export const createClient = async (name: string, email: string, cpf: string): Pr
 };
 
 export const listClients = async (): Promise<Client[]> => {
-    void pool;
-    throw new Error('Not implemented: listClients');
+    return pool.query('SELECT * FROM clients ORDER BY id ASC')
+        .then(result => result.rows.map(row => hydrateClient(row)))
+        .catch(error => {
+            console.error('[ERRO]: Falha ao listar clientes:', error);
+            return [];
+        });
 };
 
 export const findClientById = async (id: number): Promise<Client | null> => {
