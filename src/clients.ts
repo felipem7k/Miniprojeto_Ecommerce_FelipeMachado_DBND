@@ -98,12 +98,60 @@ const getClientByEmail = async (email: string): Promise<Client | null> => {
 }
 
 export const updateClient = async (id: number, name: string, email: string, cpf: string): Promise<Client | null> => {
-    void pool;
-    void id;
-    void name;
-    void email;
-    void cpf;
-    throw new Error('Not implemented: updateClient');
+    const existingClient = await getClientById(id);
+    if (!existingClient) {
+        console.log(`[ERRO]: Cliente com ID "${id}" não encontrado.`);
+        return null;
+    }
+
+    if (!isValidName(name)) {
+        console.log(`[ERRO]: Nome "${name}" inválido (mínimo 3 caracteres).`);
+        return null;
+    }
+
+    if (!isValidEmail(email)) {
+        console.log(`[ERRO]: E-mail "${email}" inválido.`);
+        return null;
+    }
+
+    if (!isValidCPF(cpf)) {
+        console.log(`[ERRO]: CPF "${cpf}" inválido.`);
+        return null;
+    }
+
+    const clientWithSameCPF = await getClientByCPF(cpf);
+    if (clientWithSameCPF && clientWithSameCPF.id !== id) {
+        console.log(`[ERRO]: Já existe um cliente cadastrado com o CPF "${cpf}".`);
+        return null;
+    }
+
+    const clientWithSameEmail = await getClientByEmail(email);
+    if (clientWithSameEmail && clientWithSameEmail.id !== id) {
+        console.log(`[ERRO]: Já existe um cliente cadastrado com o e-mail "${email}".`);
+        return null;
+    }
+
+    try {
+        const result = await pool.query(
+            'UPDATE clients SET name = $1, email = $2, cpf = $3 WHERE id = $4 RETURNING id, name, email, cpf, created_at',
+            [name, email.trim().toLowerCase(), cpf.trim(), id]
+        );
+
+        if (result.rows.length < 1) {
+            console.log(`[ERRO]: Falha ao atualizar cliente com ID "${id}".`);
+            return null;
+        }
+
+        return hydrateClient(result.rows[0]);
+    } catch (error: any) {
+        if (error?.code === '23505') {
+            console.log(`[ERRO]: Já existe um cliente cadastrado com o e-mail "${email}" ou CPF "${cpf}".`);
+            return null;
+        }
+
+        console.error('[ERRO]: Falha ao atualizar cliente:', error);
+        return null;
+    }
 };
 
 export const deleteClient = async (id: number): Promise<boolean> => {

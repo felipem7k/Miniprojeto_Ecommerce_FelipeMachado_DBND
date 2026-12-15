@@ -1,4 +1,4 @@
-import { createClient, listClients } from './clients';
+import { createClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
 
 async function main(): Promise<void> {
@@ -12,6 +12,12 @@ async function main(): Promise<void> {
 
         if (client1) {
             console.log('Cliente 1 criado com sucesso:', client1);
+        }
+
+        const updatedClient = await updateClient(2, 'Pedro Silva Atualizado', 'pedro.silva.atualizado@example.com', '12345678903');
+
+        if (updatedClient) {
+            console.log('Cliente atualizado com sucesso:', updatedClient);
         }
 
         console.log('Conexão com o PostgreSQL estabelecida com sucesso!');
