@@ -1,12 +1,64 @@
 import { pool } from './database';
 import { Client } from './types';
+import { isValidCPF, isValidEmail, isValidName } from './utils';
+
+const hydrateClient = (row: { id: number; name: string; email: string; cpf: string; created_at: Date }): Client => {
+    if (!row) {
+        throw new Error('Cannot hydrate client: row is null or undefined');
+    }
+
+    return {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        cpf: row.cpf,
+        createdAt: row.created_at,
+    }
+};
 
 export const createClient = async (name: string, email: string, cpf: string): Promise<Client | null> => {
-    void pool;
-    void name;
-    void email;
-    void cpf;
-    throw new Error('Not implemented: createClient');
+    if (!isValidName(name)) {
+        console.log(`[ERRO]: Nome "${name}" inválido (mínimo 3 caracteres).`);
+        return null;
+    }
+
+    if (!isValidEmail(email)) {
+        console.log(`[ERRO]: E-mail "${email}" inválido.`);
+        return null;
+    }
+
+    if (!isValidCPF(cpf)) {
+        console.log(`[ERRO]: CPF "${cpf}" inválido.`);
+        return null;
+    }
+
+    if (await getClientByCPF(cpf)) {
+        console.log(`[ERRO]: Já existe um cliente cadastrado com o CPF "${cpf}".`);
+        return null;
+    }
+
+    if (await getClientByEmail(email)) {
+        console.log(`[ERRO]: Já existe um cliente cadastrado com o e-mail "${email}".`);
+        return null;
+    }
+
+    try {
+        const result = await pool.query(
+            'INSERT INTO clients (name, email, cpf) VALUES ($1, $2, $3) RETURNING id, name, email, cpf, created_at',
+            [name.trim(), email.trim().toLowerCase(), cpf.trim()]
+        );
+
+        const row = result.rows[0];
+        return hydrateClient(row);
+    } catch (error: any) {
+        if (error?.code === '23505') {
+            console.log(`[ERRO]: Já existe um cliente cadastrado com o e-mail "${email}" ou CPF "${cpf}".`);
+            return null;
+        }
+
+        console.error('[ERRO]: Falha ao cadastrar cliente:', error);
+        return null;
+    }
 };
 
 export const listClients = async (): Promise<Client[]> => {
@@ -19,6 +71,24 @@ export const findClientById = async (id: number): Promise<Client | null> => {
     void id;
     throw new Error('Not implemented: findClientById');
 };
+
+const getClientByCPF = async (cpf: string): Promise<Client | null> => {
+    const response = await pool.query('SELECT * FROM clients WHERE cpf = $1', [cpf.trim()]);
+    if (response.rows.length < 1) {
+        return null;
+    }
+
+    return hydrateClient(response.rows[0]);
+}
+
+const getClientByEmail = async (email: string): Promise<Client | null> => {
+    const response = await pool.query('SELECT * FROM clients WHERE email = $1', [email.trim().toLowerCase()]);
+    if (response.rows.length < 1) {
+        return null;
+    }
+
+    return hydrateClient(response.rows[0]);
+}
 
 export const updateClient = async (id: number, name: string, email: string, cpf: string): Promise<Client | null> => {
     void pool;
