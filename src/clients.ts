@@ -155,7 +155,17 @@ export const updateClient = async (id: number, name: string, email: string, cpf:
 };
 
 export const deleteClient = async (id: number): Promise<boolean> => {
-    void pool;
-    void id;
-    throw new Error('Not implemented: deleteClient');
+    const existingClient = await getClientById(id);
+    if (!existingClient) {
+        console.log(`[ERRO]: Cliente com ID "${id}" não encontrado.`);
+        return false;
+    }
+
+    try {
+        await pool.query('DELETE FROM clients WHERE id = $1', [id]);
+        return true;
+    } catch (error) {
+        console.error('[ERRO]: Falha ao deletar cliente:', error);
+        return false;
+    }
 };
