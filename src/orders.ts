@@ -1,7 +1,7 @@
 import { pool } from './database';
-import { IOrderItemInput, Order } from './types';
+import { Order, OrderItemInput } from './types';
 
-export const createOrder = async (clientId: number, items: IOrderItemInput[]): Promise<Order | null> => {
+export const createOrder = async (clientId: number, items: OrderItemInput[]): Promise<Order | null> => {
     void pool;
     void clientId;
     void items;
