@@ -1,7 +1,7 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock, removeStock } from './inventory';
-import { createOrder } from './orders';
+import { cancelOrder, createOrder } from './orders';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
@@ -68,7 +68,8 @@ async function main(): Promise<void> {
             { productId: 1, quantity: 2 },
         ]);
 
-
+        console.log(await cancelOrder(1));
+        console.log('Pedido cancelado com sucesso!');
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {

@@ -96,9 +96,44 @@ export const createOrder = async (clientId: number, items: OrderItemInput[]): Pr
 };
 
 export const cancelOrder = async (orderId: number): Promise<boolean> => {
-    void pool;
-    void orderId;
-    throw new Error('Not implemented: cancelOrder');
+    const conn = await pool.connect();
+    await conn.query('BEGIN');
+
+    const order = await getOrderById(orderId);
+    if (!order) {
+        console.error(`[ERRO]: Pedido de ID ${orderId} não encontrado.`);
+        await conn.query('ROLLBACK');
+        conn.release();
+        return false;
+    }
+
+    if (order.status === 'cancelled') {
+        console.error(`[ERRO]: Pedido de ID ${orderId} já está cancelado.`);
+        await conn.query('ROLLBACK');
+        conn.release();
+        return false;
+    }
+
+    const updateOrder = await pool.query('UPDATE orders SET status = $1 WHERE id = $2', ['cancelled', orderId]);
+
+    if (updateOrder.rowCount === 0) {
+        console.error(`[ERRO]: Falha ao cancelar o pedido de ID ${orderId}.`);
+        await conn.query('ROLLBACK');
+        conn.release();
+        return false;
+    }
+
+    for (const item of order.items) {
+        const product = await getProductById(item.productId);
+        if (product) {
+            await removeStock(item.productId, -item.quantity);
+        }
+    }
+
+    await conn.query('COMMIT');
+    conn.release();
+
+    return true;
 };
 
 export const listOrders = async (): Promise<Order[]> => {
@@ -106,8 +141,37 @@ export const listOrders = async (): Promise<Order[]> => {
     throw new Error('Not implemented: listOrders');
 };
 
-export const findOrderById = async (orderId: number): Promise<Order | null> => {
-    void pool;
-    void orderId;
-    throw new Error('Not implemented: findOrderById');
+export const getOrderById = async (orderId: number): Promise<Order | null> => {
+    const result = await pool.query(`
+        SELECT o.*,
+               oi.id AS item_id,
+               oi.order_id AS item_order_id,
+               oi.product_id AS item_product_id,
+               oi.quantity AS item_quantity,
+               oi.unit_price AS item_unit_price
+        FROM orders o
+        LEFT JOIN order_items oi ON oi.order_id = o.id
+        WHERE o.id = $1`,
+        [orderId]
+    );
+
+    if (result.rows.length === 0) {
+        console.error(`[ERRO]: Pedido de ID ${orderId} não encontrado.`);
+        return null;
+    }
+
+    const orderRow = result.rows[0];
+    const itemsRows = result.rows
+        .filter(row => row.item_id !== null)
+        .map(row => ({
+            id: row.item_id,
+            order_id: row.item_order_id,
+            product_id: row.item_product_id,
+            quantity: row.item_quantity,
+            unit_price: row.item_unit_price,
+        }));
+
+    const order: Order = hydrateOrder(orderRow, itemsRows);
+
+    return order;
 };
