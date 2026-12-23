@@ -48,18 +48,7 @@ export const addStock = async (productId: number, quantity: number): Promise<boo
         
         const selectResult = await client.query('SELECT * FROM inventory WHERE product_id = $1', [productId]);
 
-        if (selectResult.rows.length > 0) {
-            const updateResult = await client.query('UPDATE inventory SET quantity = quantity + $1 WHERE product_id = $2', [quantity, productId]);
-
-            if (updateResult.rowCount === 0) {
-                console.error(`[ERRO]: Falha ao atualizar o estoque do produto de ID ${productId}.`);
-                await client.query('ROLLBACK');
-                return false;
-            }
-
-            await client.query('COMMIT');
-            return true;
-        } else {
+        if (selectResult.rows.length <= 0) {
             const insertResult = await client.query('INSERT INTO inventory (product_id, quantity) VALUES ($1, $2)', [productId, quantity]);
             if (insertResult.rowCount === 0) {
                 console.error(`[ERRO]: Falha ao adicionar o estoque do produto de ID ${productId}.`);
@@ -71,6 +60,17 @@ export const addStock = async (productId: number, quantity: number): Promise<boo
 
             return true;
         }
+
+        const updateResult = await client.query('UPDATE inventory SET quantity = quantity + $1 WHERE product_id = $2', [quantity, productId]);
+
+        if (updateResult.rowCount === 0) {
+            console.error(`[ERRO]: Falha ao atualizar o estoque do produto de ID ${productId}.`);
+            await client.query('ROLLBACK');
+            return false;
+        }
+
+        await client.query('COMMIT');
+        return true;
     } catch (error) {
         await client.query('ROLLBACK');
         throw error;
