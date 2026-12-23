@@ -1,5 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
+import { addStock } from './inventory';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
@@ -29,23 +30,28 @@ async function main(): Promise<void> {
 
         // console.log('Conexão com o PostgreSQL estabelecida com sucesso!');
 
-        const products = await listProducts();
-        console.log('Produtos cadastrados:', products);
+        // const products = await listProducts();
+        // console.log('Produtos cadastrados:', products);
 
-        const product1 = await createProduct("Celular2", 2000, "Possui o Whatsapp 2");
+        // const product1 = await createProduct("Celular2", 2000, "Possui o Whatsapp 2");
 
-        if (product1) {
-            console.log("Produto 1 criado com sucesso: ", product1);
+        // if (product1) {
+        //     console.log("Produto 1 criado com sucesso: ", product1);
 
-            const updatedProduct = await updateProduct(product1.id, "Celular da Barbie", 3000,  "Ligar pro Ken");
-            if (updatedProduct) {
-                console.log("Produto 1 atualizado com sucesso ");
-            }
+        //     const updatedProduct = await updateProduct(product1.id, "Celular da Barbie", 3000,  "Ligar pro Ken");
+        //     if (updatedProduct) {
+        //         console.log("Produto 1 atualizado com sucesso ");
+        //     }
     
-            const deletedProduct = await deleteProduct(product1.id);
-            if (deletedProduct) {
-                console.log("Produto 1 excluído!");
-            }
+        //     const deletedProduct = await deleteProduct(product1.id);
+        //     if (deletedProduct) {
+        //         console.log("Produto 1 excluído!");
+        //     }
+        // }
+
+        const stockAdded = await addStock(1, 10);
+        if (stockAdded) {
+            console.log('Estoque adicionado com sucesso.');
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
