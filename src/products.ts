@@ -2,7 +2,7 @@ import { pool } from './database';
 import { Product } from './types';
 import { isValidName } from './utils';
 
-const hydratePorduct = (row: {id: number, name: string, description: string, price: number, created_at: Date}): Product => {
+const hydrateProduct = (row: {id: number, name: string, description: string, price: number, created_at: Date}): Product => {
     if (!row) {
         throw new Error('Cannot hydrate product: row is null or undefined');
     }
@@ -40,7 +40,7 @@ export const createProduct = async (
         const response = await pool.query("INSERT INTO products (name, description, price) VALUES ($1, $2, $3) RETURNING *", [name, description, price]);
 
         const row = response.rows[0];
-        return hydratePorduct(row);
+        return hydrateProduct(row);
     } catch (error: any) {
         console.error('[ERRO]: Falha ao cadastrar produto:', error);
         return null;
@@ -48,8 +48,12 @@ export const createProduct = async (
 };
 
 export const listProducts = async (): Promise<Product[]> => {
-    void pool;
-    throw new Error('Not implemented: listProducts');
+    return pool.query('SELECT * FROM products ORDER BY id ASC')
+        .then(result => result.rows.map(row => hydrateProduct(row)))
+        .catch(error => {
+            console.error('[ERRO]: Falha ao listar clientes:', error);
+            return [];
+        });
 };
 
 export const findProductById = async (id: number): Promise<Product | null> => {
@@ -64,7 +68,7 @@ export const getProductByName = async (name: string): Promise<Product | null> =>
         return null;
     }
 
-    return hydratePorduct(response.rows[0]);
+    return hydrateProduct(response.rows[0]);
 }
 
 export const updateProduct = async (

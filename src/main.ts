@@ -1,6 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { createProduct } from './products';
+import { createProduct, listProducts } from './products';
 
 async function main(): Promise<void> {
     try {
@@ -28,6 +28,9 @@ async function main(): Promise<void> {
         // }
 
         // console.log('Conexão com o PostgreSQL estabelecida com sucesso!');
+
+        const products = await listProducts();
+        console.log('Produtos cadastrados:', products);
 
         const product1 = await createProduct("Celular", 2000, "Possui o Whatsapp 2");
 
