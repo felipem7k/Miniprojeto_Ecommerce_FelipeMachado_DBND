@@ -127,7 +127,17 @@ export const updateProduct = async (
 };
 
 export const deleteProduct = async (id: number): Promise<boolean> => {
-    void pool;
-    void id;
-    throw new Error('Not implemented: deleteProduct');
+    const existingClient = await getProductById(id);
+    if (!existingClient) {
+        console.log(`[ERRO]: Produto com ID "${id}" não encontrado.`);
+        return false;
+    }
+
+    try {
+        await pool.query('DELETE FROM products WHERE id = $1', [id]);
+        return true;
+    } catch (error) {
+        console.error('[ERRO]: Falha ao deletar produto:', error);
+        return false;
+    }
 };

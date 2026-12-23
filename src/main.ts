@@ -1,6 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { createProduct, listProducts, updateProduct } from './products';
+import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
     try {
@@ -32,15 +32,20 @@ async function main(): Promise<void> {
         const products = await listProducts();
         console.log('Produtos cadastrados:', products);
 
-        const product1 = await createProduct("Celular", 2000, "Possui o Whatsapp 2");
+        const product1 = await createProduct("Celular2", 2000, "Possui o Whatsapp 2");
 
         if (product1) {
             console.log("Produto 1 criado com sucesso: ", product1);
-        }
 
-        const updatedProduct = await updateProduct(1, "Celular da Barbie", 3000,  "Ligar pro Ken");
-        if (updatedProduct) {
-            console.log("Produto 1 atualizado com sucesso ");
+            const updatedProduct = await updateProduct(product1.id, "Celular da Barbie", 3000,  "Ligar pro Ken");
+            if (updatedProduct) {
+                console.log("Produto 1 atualizado com sucesso ");
+            }
+    
+            const deletedProduct = await deleteProduct(product1.id);
+            if (deletedProduct) {
+                console.log("Produto 1 excluído!");
+            }
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
