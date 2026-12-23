@@ -1,6 +1,7 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock, removeStock } from './inventory';
+import { cancelOrder, createOrder, listOrders } from './orders';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
@@ -49,19 +50,28 @@ async function main(): Promise<void> {
         //     }
         // }
 
-        const stockAdded = await addStock(1, 10);
-        if (stockAdded) {
-            console.log('Estoque adicionado com sucesso.');
-        }
+        // const stockAdded = await addStock(1, 10);
+        // if (stockAdded) {
+        //     console.log('Estoque adicionado com sucesso.');
+        // }
 
-        const stockRemoved = await removeStock(1, 5);
-        if (stockRemoved) {
-            console.log('Estoque removido com sucesso.');
-        }
+        // const stockRemoved = await removeStock(1, 5);
+        // if (stockRemoved) {
+        //     console.log('Estoque removido com sucesso.');
+        // }
 
-        console.log('Estoque do produto 1: ', (await getProductStock(1) || 0));
+        // console.log('Estoque do produto 1: ', (await getProductStock(1) || 0));
 
-        console.log('Produtos com estoque: ', await listProductsWithStock());
+        // console.log('Produtos com estoque: ', await listProductsWithStock());
+
+        await createOrder(2, [
+            { productId: 1, quantity: 2 },
+        ]);
+
+        console.log(await cancelOrder(4));
+        console.log('Pedido cancelado com sucesso!');
+
+        console.log('Pedidos cadastrados:', await listOrders());
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
