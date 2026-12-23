@@ -121,6 +121,16 @@ export const removeStock = async (productId: number, quantity: number): Promise<
 };
 
 export const listProductsWithStock = async (): Promise<Array<{ productId: number; productName: string; price: number; quantity: number }>> => {
-    void pool;
-    throw new Error('Not implemented: listProductsWithStock');
+    const result = await pool.query(`
+        SELECT p.id AS product_id, p.name AS product_name, p.price, i.quantity
+        FROM products p
+        LEFT JOIN inventory i ON p.id = i.product_id
+    `);
+
+    return result.rows.map(row => ({
+        productId: row.product_id,
+        productName: row.product_name,
+        price: row.price,
+        quantity: row.quantity || 0,
+    }));
 };
