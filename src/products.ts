@@ -42,6 +42,11 @@ export const createProduct = async (
         const row = response.rows[0];
         return hydrateProduct(row);
     } catch (error: any) {
+        if (error?.code === '23505') {
+            console.log(`[ERRO]: Já existe um produto cadastrado com o nome "${name}".`);
+            return null;
+        }
+
         console.error('[ERRO]: Falha ao cadastrar produto:', error);
         return null;
     }
@@ -80,12 +85,45 @@ export const updateProduct = async (
     price: number,
     description: string | null = null
 ): Promise<Product | null> => {
-    void pool;
-    void id;
-    void name;
-    void price;
-    void description;
-    throw new Error('Not implemented: updateProduct');
+    const existingProduct = await getProductById(id);
+    if (!existingProduct) {
+        console.log(`[ERRO]: Produto com ID "${id}" não encontrado.`);
+        return null;
+    }
+
+    if (!isValidName(name)) {
+        console.log(`[ERRO]: Nome "${name}" inválido (mínimo 3 caracteres).`);
+        return null;
+    }
+
+    if (price <= 0) {
+        console.log(`[ERRO]: Preço "${price}" inválido (deve ser maior que zero).`);
+        return null;
+    }
+
+    const productWithSameName = await getProductByName(name);
+    if (productWithSameName && productWithSameName.id != id) {
+        console.log(`[ERRO]: Já existe um produto cadastrado com o mesmo nome "${name}".`);
+        return null;
+    }
+
+    try {
+        const result = await pool.query("UPDATE products SET name = $1, description = $2, price = $3 WHERE id = $4 RETURNING *", [name, description, price, id]);
+        if (result.rows.length < 1) {
+            console.log(`[ERRO]: Falha ao atualizar produto com ID "${id}".`);
+            return null;
+        }
+
+        return hydrateProduct(result.rows[0]);
+    } catch (error: any) {
+        if (error?.code === '23505') {
+            console.log(`[ERRO]: Já existe um produto cadastrado com o nome "${name}".`);
+            return null;
+        }
+
+        console.error('[ERRO]: Falha ao atualizar cliente:', error);
+        return null;
+    }
 };
 
 export const deleteProduct = async (id: number): Promise<boolean> => {

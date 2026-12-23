@@ -1,6 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { createProduct, listProducts } from './products';
+import { createProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
     try {
@@ -36,6 +36,11 @@ async function main(): Promise<void> {
 
         if (product1) {
             console.log("Produto 1 criado com sucesso: ", product1);
+        }
+
+        const updatedProduct = await updateProduct(1, "Celular da Barbie", 3000,  "Ligar pro Ken");
+        if (updatedProduct) {
+            console.log("Produto 1 atualizado com sucesso ");
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
