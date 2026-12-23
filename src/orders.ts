@@ -33,6 +33,40 @@ const hydrateOrder = (row: { id: number; client_id: number; status: string; tota
     };
 };
 
+export const listOrders = async (): Promise<Order[]> => {
+    const result = await pool.query(`
+        SELECT o.*,
+               oi.id AS item_id,
+               oi.order_id AS item_order_id,
+               oi.product_id AS item_product_id,
+               oi.quantity AS item_quantity,
+               oi.unit_price AS item_unit_price
+        FROM orders o
+        LEFT JOIN order_items oi ON oi.order_id = o.id
+    `);
+
+    const ordersMap: { [key: number]: Order } = {};
+
+    for (const row of result.rows) {
+        if (!ordersMap[row.id]) {
+            ordersMap[row.id] = hydrateOrder(row, []);
+        }
+
+        if (row.item_id !== null) {
+            const orderItem = hydrateOrderItem({
+                id: row.item_id,
+                order_id: row.item_order_id,
+                product_id: row.item_product_id,
+                quantity: row.item_quantity,
+                unit_price: row.item_unit_price,
+            });
+            ordersMap[row.id].items.push(orderItem);
+        }
+    }
+
+    return Object.values(ordersMap);
+};
+
 export const createOrder = async (clientId: number, items: OrderItemInput[]): Promise<Order | null> => {
     if (!clientId || !items || items.length === 0) {
         console.error('[ERRO]: ID do cliente ou itens do pedido inválidos.');
@@ -134,11 +168,6 @@ export const cancelOrder = async (orderId: number): Promise<boolean> => {
     conn.release();
 
     return true;
-};
-
-export const listOrders = async (): Promise<Order[]> => {
-    void pool;
-    throw new Error('Not implemented: listOrders');
 };
 
 export const getOrderById = async (orderId: number): Promise<Order | null> => {
