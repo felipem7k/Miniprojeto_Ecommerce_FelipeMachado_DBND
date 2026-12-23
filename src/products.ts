@@ -56,10 +56,13 @@ export const listProducts = async (): Promise<Product[]> => {
         });
 };
 
-export const findProductById = async (id: number): Promise<Product | null> => {
-    void pool;
-    void id;
-    throw new Error('Not implemented: findProductById');
+export const getProductById = async (id: number): Promise<Product | null> => {
+    const response = await pool.query('SELECT * FROM products WHERE id = $1', [id]);
+    if (response.rows.length < 1) {
+        return null;
+    }
+
+    return hydrateProduct(response.rows[0]);
 };
 
 export const getProductByName = async (name: string): Promise<Product | null> => {
