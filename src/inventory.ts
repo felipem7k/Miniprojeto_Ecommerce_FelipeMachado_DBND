@@ -49,10 +49,7 @@ export const addStock = async (productId: number, quantity: number): Promise<boo
         const selectResult = await client.query('SELECT * FROM inventory WHERE product_id = $1', [productId]);
 
         if (selectResult.rows.length > 0) {
-            const currentStock = selectResult.rows[0].quantity;
-            const newStock = currentStock + quantity;
-
-            const updateResult = await client.query('UPDATE inventory SET quantity = quantity + $1 WHERE product_id = $2', [newStock, productId]);
+            const updateResult = await client.query('UPDATE inventory SET quantity = quantity + $1 WHERE product_id = $2', [quantity, productId]);
 
             if (updateResult.rowCount === 0) {
                 console.error(`[ERRO]: Falha ao atualizar o estoque do produto de ID ${productId}.`);
@@ -69,6 +66,8 @@ export const addStock = async (productId: number, quantity: number): Promise<boo
                 await client.query('ROLLBACK');
                 return false;
             }
+
+            await client.query('COMMIT');
 
             return true;
         }
