@@ -1,32 +1,52 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
+import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
     try {
         await initDatabase();
 
-        const clients = await listClients();
-        console.log('Clientes cadastrados:', clients);
+        // const clients = await listClients();
+        // console.log('Clientes cadastrados:', clients);
 
-        const client1 = await createClient('Pedro Silva', 'pedro.silva@example.com', '12345678902');
+        // const client1 = await createClient('Pedro Silva', 'pedro.silva@example.com', '12345678902');
 
-        if (client1) {
-            console.log('Cliente 1 criado com sucesso:', client1);
+        // if (client1) {
+        //     console.log('Cliente 1 criado com sucesso:', client1);
+        // }
+
+        // const updatedClient = await updateClient(2, 'Pedro Silva Atualizado', 'pedro.silva.atualizado@example.com', '12345678903');
+
+        // if (updatedClient) {
+        //     console.log('Cliente atualizado com sucesso:', updatedClient);
+        // }
+
+        // const deletedClient = await deleteClient(1);
+
+        // if (deletedClient) {
+        //     console.log('Cliente deletado com sucesso.');
+        // }
+
+        // console.log('Conexão com o PostgreSQL estabelecida com sucesso!');
+
+        const products = await listProducts();
+        console.log('Produtos cadastrados:', products);
+
+        const product1 = await createProduct("Celular2", 2000, "Possui o Whatsapp 2");
+
+        if (product1) {
+            console.log("Produto 1 criado com sucesso: ", product1);
+
+            const updatedProduct = await updateProduct(product1.id, "Celular da Barbie", 3000,  "Ligar pro Ken");
+            if (updatedProduct) {
+                console.log("Produto 1 atualizado com sucesso ");
+            }
+    
+            const deletedProduct = await deleteProduct(product1.id);
+            if (deletedProduct) {
+                console.log("Produto 1 excluído!");
+            }
         }
-
-        const updatedClient = await updateClient(2, 'Pedro Silva Atualizado', 'pedro.silva.atualizado@example.com', '12345678903');
-
-        if (updatedClient) {
-            console.log('Cliente atualizado com sucesso:', updatedClient);
-        }
-
-        const deletedClient = await deleteClient(1);
-
-        if (deletedClient) {
-            console.log('Cliente deletado com sucesso.');
-        }
-
-        console.log('Conexão com o PostgreSQL estabelecida com sucesso!');
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
