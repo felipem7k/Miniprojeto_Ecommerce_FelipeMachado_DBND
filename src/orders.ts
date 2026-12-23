@@ -1,5 +1,6 @@
+import { getClientById } from './clients';
 import { pool } from './database';
-import { getProductStock } from './inventory';
+import { getProductStock, removeStock } from './inventory';
 import { getProductById } from './products';
 import { Order, OrderItem, OrderItemInput } from './types';
 
@@ -33,6 +34,16 @@ const hydrateOrder = (row: { id: number; client_id: number; status: string; tota
 };
 
 export const createOrder = async (clientId: number, items: OrderItemInput[]): Promise<Order | null> => {
+    if (!clientId || !items || items.length === 0) {
+        console.error('[ERRO]: ID do cliente ou itens do pedido inválidos.');
+        return null;
+    }
+
+    if (!await getClientById(clientId)) {
+        console.error(`[ERRO]: Cliente de ID ${clientId} não encontrado.`);
+        return null;
+    }
+    
     const conn = await pool.connect();
 
     await conn.query('BEGIN');
@@ -72,6 +83,7 @@ export const createOrder = async (clientId: number, items: OrderItemInput[]): Pr
             return null;
         }
 
+        await removeStock(item.productId, item.quantity);
         itemsDb.push(insertOrderItems.rows[0]);
     }
 
