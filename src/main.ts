@@ -1,6 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { addStock } from './inventory';
+import { addStock, getProductStock } from './inventory';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
@@ -53,6 +53,8 @@ async function main(): Promise<void> {
         if (stockAdded) {
             console.log('Estoque adicionado com sucesso.');
         }
+
+        console.log('Estoque do produto 1: ', (await getProductStock(1) || 0));
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {

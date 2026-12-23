@@ -16,9 +16,19 @@ const hydrateInventoryItem = (row: { id: number; product_id: number; quantity: n
 };
 
 export const getProductStock = async (productId: number): Promise<number | null> => {
-    void pool;
-    void productId;
-    throw new Error('Not implemented: getProductStock');
+    if (productId <= 0) {
+        console.error('[ERRO]: Produto precisa ter um ID válido.');
+        return null;
+    }
+
+    const result = await pool.query('SELECT quantity FROM inventory WHERE product_id = $1', [productId]);
+
+    if (result.rows.length === 0) {
+        console.error(`[ERRO]: Produto de ID ${productId} não encontrado no estoque.`);
+        return null;
+    }
+
+    return result.rows[0].quantity;
 };
 
 export const addStock = async (productId: number, quantity: number): Promise<boolean> => {
