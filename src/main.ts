@@ -1,6 +1,6 @@
 import { createClient, deleteClient, listClients, updateClient } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { addStock, getProductStock } from './inventory';
+import { addStock, getProductStock, removeStock } from './inventory';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
 
 async function main(): Promise<void> {
@@ -52,6 +52,11 @@ async function main(): Promise<void> {
         const stockAdded = await addStock(1, 10);
         if (stockAdded) {
             console.log('Estoque adicionado com sucesso.');
+        }
+
+        const stockRemoved = await removeStock(1, 5);
+        if (stockRemoved) {
+            console.log('Estoque removido com sucesso.');
         }
 
         console.log('Estoque do produto 1: ', (await getProductStock(1) || 0));

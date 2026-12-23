@@ -79,11 +79,45 @@ export const addStock = async (productId: number, quantity: number): Promise<boo
     }
 };
 
-export const removeStock = async (productId: number, quantity: number): Promise<InventoryItem | null> => {
-    void pool;
-    void productId;
-    void quantity;
-    throw new Error('Not implemented: removeStock');
+export const removeStock = async (productId: number, quantity: number): Promise<boolean | null> => {
+    if (productId <= 0 || quantity <= 0) {
+        console.error('[ERRO]: Produto precisa ter um ID válido e a quantidade deve ser maior que zero.');
+        return false;
+    }
+
+    if (!await getProductById(productId)) {
+        console.error(`[ERRO]: Produto de ID ${productId} não encontrado.`);
+        return false;
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        
+        const selectResult = await client.query('SELECT * FROM inventory WHERE product_id = $1', [productId]);
+
+        if (selectResult.rows.length <= 0) {
+            console.error(`[ERRO]: Produto de ID ${productId} não encontrado no estoque.`);
+            await client.query('ROLLBACK');
+            return false;
+        }
+
+        const updateResult = await client.query('UPDATE inventory SET quantity = quantity - $1 WHERE product_id = $2', [quantity, productId]);
+
+        if (updateResult.rowCount === 0) {
+            console.error(`[ERRO]: Falha ao atualizar o estoque do produto de ID ${productId}.`);
+            await client.query('ROLLBACK');
+            return false;
+        }
+
+        await client.query('COMMIT');
+        return true;
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
 };
 
 export const listProductsWithStock = async (): Promise<Array<{ productId: number; productName: string; price: number; quantity: number }>> => {
