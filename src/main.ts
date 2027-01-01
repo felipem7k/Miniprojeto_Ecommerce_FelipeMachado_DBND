@@ -61,6 +61,14 @@ async function main(): Promise<void> {
 
             console.log('Estoque do notebook depois:', await getProductStock(notebook.id));
             console.log('Estoque do mouse depois:', await getProductStock(mouse.id));
+
+            const refusedOrder = await createOrder(maria.id, [
+                { productId: notebook.id, quantity: 9999 },
+            ]);
+
+            if (!refusedOrder) {
+                console.log('Pedido recusado por estoque insuficiente.');
+            }
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
