@@ -1,13 +1,13 @@
 import { createClient, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { addStock, listProductsWithStock } from './inventory';
+import { addStock, getProductStock, listProductsWithStock } from './inventory';
+import { createOrder } from './orders';
 import { createProduct, getProductByName, listProducts } from './products';
 
 async function main(): Promise<void> {
     try {
         await initDatabase();
 
-        // Cadastro de clientes e produtos
         const client1 = await createClient('Maria Oliveira', 'maria.oliveira@example.com', '11122233344');
         const client2 = await createClient('João Santos', 'joao.santos@example.com', '55566677788');
 
@@ -41,6 +41,26 @@ async function main(): Promise<void> {
             await addStock(mouse.id, 20);
 
             console.log('Estoque:', await listProductsWithStock());
+        }
+
+        const clients = await listClients();
+        const maria = clients.find(c => c.email === 'maria.oliveira@example.com');
+
+        if (maria && notebook && mouse) {
+            console.log('Estoque do notebook antes:', await getProductStock(notebook.id));
+            console.log('Estoque do mouse antes:', await getProductStock(mouse.id));
+
+            const order = await createOrder(maria.id, [
+                { productId: notebook.id, quantity: 1 },
+                { productId: mouse.id, quantity: 2 },
+            ]);
+
+            if (order) {
+                console.log('Pedido criado:', order);
+            }
+
+            console.log('Estoque do notebook depois:', await getProductStock(notebook.id));
+            console.log('Estoque do mouse depois:', await getProductStock(mouse.id));
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
