@@ -1,7 +1,7 @@
 import { createClient, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock } from './inventory';
-import { createOrder } from './orders';
+import { cancelOrder, createOrder } from './orders';
 import { createProduct, getProductByName, listProducts } from './products';
 
 async function main(): Promise<void> {
@@ -68,6 +68,19 @@ async function main(): Promise<void> {
 
             if (!refusedOrder) {
                 console.log('Pedido recusado por estoque insuficiente.');
+            }
+
+            const orderToCancel = await createOrder(maria.id, [
+                { productId: mouse.id, quantity: 3 },
+            ]);
+
+            if (orderToCancel) {
+                console.log('Estoque do mouse antes de cancelar:', await getProductStock(mouse.id));
+
+                await cancelOrder(orderToCancel.id);
+
+                console.log('Pedido cancelado:', orderToCancel.id);
+                console.log('Estoque do mouse depois de cancelar:', await getProductStock(mouse.id));
             }
         }
     } catch (error) {
