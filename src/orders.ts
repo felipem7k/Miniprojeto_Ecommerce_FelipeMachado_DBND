@@ -82,7 +82,7 @@ export const createOrder = async (clientId: number, items: OrderItemInput[]): Pr
 
     await conn.query('BEGIN');
 
-    const insertOrder = await pool.query('INSERT INTO orders (client_id, status, total_amount, order_date) VALUES ($1, $2, $3, NOW()) RETURNING *', [clientId, 'pending', 0]);
+    const insertOrder = await conn.query('INSERT INTO orders (client_id, status, total_amount, order_date) VALUES ($1, $2, $3, NOW()) RETURNING *', [clientId, 'pending', 0]);
 
     if (insertOrder.rows.length === 0) {
         console.error(`[ERRO]: Falha ao criar o pedido para o cliente de ID ${clientId}.`);
@@ -108,7 +108,7 @@ export const createOrder = async (clientId: number, items: OrderItemInput[]): Pr
             return null;
         }
 
-        const insertOrderItems = await pool.query('INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES ($1, $2, $3, $4) RETURNING *', [insertOrder.rows[0].id, item.productId, item.quantity, product.price]);
+        const insertOrderItems = await conn.query('INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES ($1, $2, $3, $4) RETURNING *', [insertOrder.rows[0].id, item.productId, item.quantity, product.price]);
 
         if (insertOrderItems.rowCount === 0) {
             console.error(`[ERRO]: Falha ao adicionar os itens do pedido de ID ${insertOrder.rows[0].id}.`);
@@ -120,6 +120,10 @@ export const createOrder = async (clientId: number, items: OrderItemInput[]): Pr
         await removeStock(item.productId, item.quantity);
         itemsDb.push(insertOrderItems.rows[0]);
     }
+
+    const totalAmount = itemsDb.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
+    const updatedOrder = await conn.query('UPDATE orders SET total_amount = $1 WHERE id = $2 RETURNING *', [totalAmount, insertOrder.rows[0].id]);
+    insertOrder.rows[0] = updatedOrder.rows[0];
 
     await conn.query('COMMIT');
     conn.release();
