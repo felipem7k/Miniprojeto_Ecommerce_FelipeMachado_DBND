@@ -1,6 +1,6 @@
 import { getClientById } from './clients';
 import { pool } from './database';
-import { getProductStock, removeStock } from './inventory';
+import { addStock, getProductStock, removeStock } from './inventory';
 import { getProductById } from './products';
 import { Order, OrderItem, OrderItemInput } from './types';
 
@@ -160,7 +160,7 @@ export const cancelOrder = async (orderId: number): Promise<boolean> => {
     for (const item of order.items) {
         const product = await getProductById(item.productId);
         if (product) {
-            await removeStock(item.productId, -item.quantity);
+            await addStock(item.productId, item.quantity);
         }
     }
 
