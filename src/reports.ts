@@ -25,8 +25,26 @@ export const reportProductsInStock = async (): Promise<void> => {
 };
 
 export const reportProductsOutOfStock = async (): Promise<void> => {
-    void pool;
-    throw new Error('Not implemented: reportProductsOutOfStock');
+    const result = await pool.query(`
+        SELECT p.id, p.name, p.price
+        FROM products p
+        LEFT JOIN inventory i ON i.product_id = p.id
+        WHERE i.quantity IS NULL OR i.quantity = 0
+        ORDER BY p.name
+    `);
+
+    console.log('\n=== Produtos sem estoque ===');
+
+    if (result.rows.length === 0) {
+        console.log('Nenhum produto sem estoque.');
+        return;
+    }
+
+    console.table(result.rows.map(row => ({
+        ID: row.id,
+        Produto: row.name,
+        'Preço': Number(row.price),
+    })));
 };
 
 export const reportOrdersAndSpentByClient = async (): Promise<void> => {

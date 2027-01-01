@@ -4,7 +4,7 @@ import { addStock, getProductStock, listProductsWithStock, removeStock } from '.
 import { cancelOrder, createOrder, listOrders } from './orders';
 import { findPaymentByOrderId, registerPayment } from './payment';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
-import { reportProductsInStock } from './reports';
+import { reportProductsInStock, reportProductsOutOfStock } from './reports';
 
 async function main(): Promise<void> {
     try {
@@ -99,6 +99,7 @@ async function main(): Promise<void> {
 
         // ---- Testes de relatórios ----
         await reportProductsInStock();
+        await reportProductsOutOfStock();
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
