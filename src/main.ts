@@ -1,6 +1,7 @@
 import { createClient, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
-import { createProduct, listProducts } from './products';
+import { addStock, listProductsWithStock } from './inventory';
+import { createProduct, getProductByName, listProducts } from './products';
 
 async function main(): Promise<void> {
     try {
@@ -31,6 +32,16 @@ async function main(): Promise<void> {
 
         console.log('Clientes:', await listClients());
         console.log('Produtos:', await listProducts());
+
+        const notebook = await getProductByName('Notebook Gamer');
+        const mouse = await getProductByName('Mouse Sem Fio');
+
+        if (notebook && mouse) {
+            await addStock(notebook.id, 5);
+            await addStock(mouse.id, 20);
+
+            console.log('Estoque:', await listProductsWithStock());
+        }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
