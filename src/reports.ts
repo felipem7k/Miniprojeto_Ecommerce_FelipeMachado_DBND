@@ -101,6 +101,26 @@ export const reportQuantitySoldByProduct = async (): Promise<void> => {
 };
 
 export const reportPendingPaymentOrders = async (): Promise<void> => {
-    void pool;
-    throw new Error('Not implemented: reportPendingPaymentOrders');
+    const result = await pool.query(`
+        SELECT o.id, c.name AS client_name, o.order_date, o.total_amount
+        FROM orders o
+        INNER JOIN clients c ON c.id = o.client_id
+        LEFT JOIN payments pay ON pay.order_id = o.id
+        WHERE pay.id IS NULL AND o.status = 'pending'
+        ORDER BY o.order_date
+    `);
+
+    console.log('\n=== Pedidos pendentes de pagamento ===');
+
+    if (result.rows.length === 0) {
+        console.log('Nenhum pedido pendente de pagamento.');
+        return;
+    }
+
+    console.table(result.rows.map(row => ({
+        Pedido: row.id,
+        Cliente: row.client_name,
+        Data: row.order_date,
+        Total: Number(row.total_amount),
+    })));
 };
