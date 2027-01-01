@@ -2,6 +2,7 @@ import { createClient, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock } from './inventory';
 import { cancelOrder, createOrder } from './orders';
+import { registerPayment } from './payment';
 import { createProduct, getProductByName, listProducts } from './products';
 
 async function main(): Promise<void> {
@@ -81,6 +82,22 @@ async function main(): Promise<void> {
 
                 console.log('Pedido cancelado:', orderToCancel.id);
                 console.log('Estoque do mouse depois de cancelar:', await getProductStock(mouse.id));
+            }
+
+            if (order) {
+                const total = Number(order.totalAmount);
+
+                const payment = await registerPayment(order.id, 'pix', total);
+
+                if (payment) {
+                    console.log('Pagamento registrado:', payment);
+                }
+
+                const invalidPayment = await registerPayment(order.id, 'card', total);
+
+                if (!invalidPayment) {
+                    console.log('Pagamento duplicado recusado.');
+                }
             }
         }
     } catch (error) {
