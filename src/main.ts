@@ -2,7 +2,9 @@ import { createClient, deleteClient, listClients, updateClient } from './clients
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock, removeStock } from './inventory';
 import { cancelOrder, createOrder, listOrders } from './orders';
+import { findPaymentByOrderId, registerPayment } from './payment';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
+import { reportOrdersAndSpentByClient, reportProductsInStock, reportProductsOutOfStock, reportQuantitySoldByProduct } from './reports';
 
 async function main(): Promise<void> {
     try {
@@ -64,14 +66,42 @@ async function main(): Promise<void> {
 
         // console.log('Produtos com estoque: ', await listProductsWithStock());
 
-        await createOrder(2, [
-            { productId: 1, quantity: 2 },
-        ]);
+        // await createOrder(2, [
+        //     { productId: 1, quantity: 2 },
+        // ]);
 
-        console.log(await cancelOrder(4));
-        console.log('Pedido cancelado com sucesso!');
+        // console.log(await cancelOrder(4));
+        // console.log('Pedido cancelado com sucesso!');
 
+        const orders = await listOrders();
+        const pendingOrder = orders.find(o => o.status === 'pending');
+        const cancelledOrder = orders.find(o => o.status === 'cancelled');
+
+        console.log('Pagamento de pedido inexistente (esperado: null):', await registerPayment(999999, 'pix', 100));
+
+        if (cancelledOrder) {
+            console.log('Pagamento de pedido cancelado (esperado: null):', await registerPayment(cancelledOrder.id, 'pix', cancelledOrder.totalAmount));
+        }
+
+        if (pendingOrder) {
+            const total = Number(pendingOrder.totalAmount);
+
+            console.log('Pagamento com valor incorreto (esperado: null):', await registerPayment(pendingOrder.id, 'pix', total + 1));
+            console.log('Pagamento válido (esperado: Payment):', await registerPayment(pendingOrder.id, 'pix', total));
+            console.log('Pagamento duplicado (esperado: null):', await registerPayment(pendingOrder.id, 'card', total));
+            console.log('Consulta do pagamento:', await findPaymentByOrderId(pendingOrder.id));
+        } else {
+            console.log('Nenhum pedido pendente para testar. Crie um com createOrder.');
+        }
+
+        console.log('Pagamento de pedido sem pagamento (esperado: null):', await findPaymentByOrderId(999999));
         console.log('Pedidos cadastrados:', await listOrders());
+
+        // ---- Testes de relatórios ----
+        await reportProductsInStock();
+        await reportProductsOutOfStock();
+        await reportOrdersAndSpentByClient();
+        await reportQuantitySoldByProduct();
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
