@@ -1,8 +1,27 @@
 import { pool } from './database';
 
 export const reportProductsInStock = async (): Promise<void> => {
-    void pool;
-    throw new Error('Not implemented: reportProductsInStock');
+    const result = await pool.query(`
+        SELECT p.id, p.name, p.price, i.quantity
+        FROM products p
+        INNER JOIN inventory i ON i.product_id = p.id
+        WHERE i.quantity > 0
+        ORDER BY p.name
+    `);
+
+    console.log('\n=== Produtos em estoque ===');
+
+    if (result.rows.length === 0) {
+        console.log('Nenhum produto em estoque.');
+        return;
+    }
+
+    console.table(result.rows.map(row => ({
+        ID: row.id,
+        Produto: row.name,
+        'Preço': Number(row.price),
+        Quantidade: row.quantity,
+    })));
 };
 
 export const reportProductsOutOfStock = async (): Promise<void> => {

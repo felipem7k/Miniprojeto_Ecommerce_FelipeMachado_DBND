@@ -4,6 +4,7 @@ import { addStock, getProductStock, listProductsWithStock, removeStock } from '.
 import { cancelOrder, createOrder, listOrders } from './orders';
 import { findPaymentByOrderId, registerPayment } from './payment';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './products';
+import { reportProductsInStock } from './reports';
 
 async function main(): Promise<void> {
     try {
@@ -95,6 +96,9 @@ async function main(): Promise<void> {
 
         console.log('Pagamento de pedido sem pagamento (esperado: null):', await findPaymentByOrderId(999999));
         console.log('Pedidos cadastrados:', await listOrders());
+
+        // ---- Testes de relatórios ----
+        await reportProductsInStock();
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
