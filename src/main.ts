@@ -1,8 +1,8 @@
-import { createClient, listClients } from './clients';
+import { createClient, getClientById, listClients } from './clients';
 import { closeDatabase, initDatabase } from './database';
 import { addStock, getProductStock, listProductsWithStock } from './inventory';
 import { cancelOrder, createOrder } from './orders';
-import { registerPayment } from './payment';
+import { findPaymentByOrderId, registerPayment } from './payment';
 import { createProduct, getProductByName, listProducts } from './products';
 
 async function main(): Promise<void> {
@@ -99,6 +99,18 @@ async function main(): Promise<void> {
                     console.log('Pagamento duplicado recusado.');
                 }
             }
+        }
+
+        const missingClient = await getClientById(999999);
+
+        if (!missingClient) {
+            console.log('Cliente inexistente tratado.');
+        }
+
+        const missingPayment = await findPaymentByOrderId(999999);
+
+        if (!missingPayment) {
+            console.log('Pagamento inexistente tratado.');
         }
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
