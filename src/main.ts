@@ -4,6 +4,13 @@ import { addStock, getProductStock, listProductsWithStock } from './inventory';
 import { cancelOrder, createOrder } from './orders';
 import { findPaymentByOrderId, registerPayment } from './payment';
 import { createProduct, getProductByName, listProducts } from './products';
+import {
+    reportOrdersAndSpentByClient,
+    reportPendingPaymentOrders,
+    reportProductsInStock,
+    reportProductsOutOfStock,
+    reportQuantitySoldByProduct,
+} from './reports';
 
 async function main(): Promise<void> {
     try {
@@ -112,6 +119,12 @@ async function main(): Promise<void> {
         if (!missingPayment) {
             console.log('Pagamento inexistente tratado.');
         }
+
+        await reportProductsInStock();
+        await reportProductsOutOfStock();
+        await reportOrdersAndSpentByClient();
+        await reportQuantitySoldByProduct();
+        await reportPendingPaymentOrders();
     } catch (error) {
         console.error('Erro na execução da aplicação:', error);
     } finally {
